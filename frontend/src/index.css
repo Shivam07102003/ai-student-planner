@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Global Modern Theme for AI Planner ---------- */
+
+@layer base {
+  html, body {
+    @apply bg-gray-50 text-gray-800 antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-semibold text-gray-900;
+  }
+
+  input, textarea, select, button {
+    @apply border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400;
+  }
+
+  button {
+    @apply px-3 py-2 rounded-xl text-sm font-medium cursor-pointer transition-colors duration-150;
+  }
+
+  button:hover {
+    @apply bg-gray-100;
+  }
+}
+
+/* ---------- Component Layer Enhancements ---------- */
+
+@layer components {
+  .card {
+    @apply bg-white shadow rounded-2xl p-4;
+  }
+
+  .btn-primary {
+    @apply bg-gray-900 text-white hover:bg-gray-800;
+  }
+
+  .btn-secondary {
+    @apply bg-gray-100 text-gray-800 hover:bg-gray-200;
+  }
+
+  .section-title {
+    @apply text-sm font-semibold mb-2 text-gray-700 uppercase tracking-wide;
+  }
+
+  .reminder-banner {
+    @apply bg-white shadow rounded-xl p-3 flex items-center justify-between;
+  }
+
+  .calendar-cell {
+    @apply border rounded-xl p-2 min-h-[460px] bg-white shadow-sm;
+  }
+
+  .calendar-event {
+    @apply rounded-xl border p-2 text-xs bg-gray-50 hover:bg-gray-100 transition-colors duration-150;
+  }
+
+  .modal-bg {
+    @apply fixed inset-0 bg-black/30 flex items-center justify-center p-4;
+  }
+
+  .modal-card {
+    @apply bg-white rounded-2xl shadow-xl p-6 max-w-lg w-full;
+  }
+}
+
+/* ---------- Utility Tweaks ---------- */
+
+@layer utilities {
+  .scroll-smooth {
+    scroll-behavior: smooth;
+  }
+
+  .shadow-soft {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+}
