@@ -93,7 +93,7 @@ function startOfWeek(d = new Date()) {
 }
 
 function toISO(date: Date) {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString();
+  return date.toISOString();
 }
 
 function addMinutes(iso: string, minutes: number) {
@@ -103,11 +103,14 @@ function addMinutes(iso: string, minutes: number) {
 }
 
 function fmtTimeRange(startISO: string, endISO: string) {
-  const s = new Date(startISO);
-  const e = new Date(endISO);
-  const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${pad(s.getHours())}:${pad(s.getMinutes())}–${pad(e.getHours())}:${pad(e.getMinutes())}`;
+  const fmt = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${fmt.format(new Date(startISO))}–${fmt.format(new Date(endISO))}`;
 }
+
 
 function dayLabel(d: Date) {
   return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -667,61 +670,596 @@ const { events: canvasEvents } = useCanvasCalendar(
             </ul>
           </div>
 
-          {/* Course Manager */}
-          <div className="rounded-2xl bg-white shadow p-4 space-y-3">
-            <div className="flex items-center justify-between"><div className="text-sm font-semibold">My Courses</div><button className="px-2 py-1 rounded-lg bg-gray-100" onClick={addCourse}>Add</button></div>
-            <div className="space-y-3">
-              {courses.map((c) => (
-                <div key={c.id} className="border rounded-xl p-2 text-xs space-y-2">
-                  <div className="flex gap-2">
-                    <input className="border rounded p-1 w-20" value={c.courseCode} onChange={(e)=>setCourses((prev)=>prev.map(x=>x.id===c.id?{...x,courseCode:e.target.value}:x))} />
-                    <input className="border rounded p-1 flex-1" placeholder="Course name" value={c.courseName} onChange={(e)=>setCourses((prev)=>prev.map(x=>x.id===c.id?{...x,courseName:e.target.value}:x))} />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d)=> (
-                      <button key={d} className={`px-2 py-1 rounded-lg border ${c.days.includes(d as any) ? "bg-gray-900 text-white" : "bg-white"}`} onClick={()=>setCourses(prev=>prev.map(x=>x.id===c.id?{...x,days:x.days.includes(d as any)?x.days.filter((y:any)=>y!==d):[...x.days,d as any]}:x))}>{d}</button>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <input className="border rounded p-1 w-20" value={c.startTime} onChange={(e)=>setCourses(prev=>prev.map(x=>x.id===c.id?{...x,startTime:e.target.value}:x))} />
-                    <span className="self-center">to</span>
-                    <input className="border rounded p-1 w-20" value={c.endTime} onChange={(e)=>setCourses(prev=>prev.map(x=>x.id===c.id?{...x,endTime:e.target.value}:x))} />
-                    <label className="ml-auto text-xs flex items-center gap-1"><input type="checkbox" checked={c.enabled!==false} onChange={(e)=>setCourses(prev=>prev.map(x=>x.id===c.id?{...x,enabled:e.target.checked}:x))}/> Show</label>
-                    <button className="px-2 py-1 rounded-lg bg-gray-100" onClick={()=>removeCourse(c.id)}>Remove</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+		{/* My Courses */}
+		<div className="rounded-2xl bg-white shadow p-4 space-y-3">
+			<div className="flex items-center justify-between">
+				<div className="text-sm font-semibold">My Courses</div>
+				<button className="px-2 py-1 rounded-lg bg-gray-100" onClick={addCourse}>
+					Add
+				</button>
+			</div>
 
-          {/* Routine Manager */}
-          <div className="rounded-2xl bg-white shadow p-4 space-y-3">
-            <div className="flex items-center justify-between"><div className="text-sm font-semibold">Routine / Busy Hours</div><button className="px-2 py-1 rounded-lg bg-gray-100" onClick={addRoutine}>Add</button></div>
-            <div className="space-y-3">
-              {routines.map((r) => (
-                <div key={r.id} className="border rounded-xl p-2 text-xs space-y-2">
-                  <div className="flex gap-2">
-                    <input className="border rounded p-1 flex-1" value={r.title} onChange={(e)=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,title:e.target.value}:x))} />
-                    <select className="border rounded p-1" value={r.category||"routine"} onChange={(e)=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,category:e.target.value as any}:x))}>
-                      <option>routine</option><option>job</option><option>gym</option><option>commute</option><option>sleep</option>
-                    </select>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d)=> (
-                      <button key={d} className={`px-2 py-1 rounded-lg border ${r.days.includes(d as any) ? "bg-gray-900 text-white" : "bg-white"}`} onClick={()=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,days:x.days.includes(d as any)?x.days.filter((y:any)=>y!==d):[...x.days,d as any]}:x))}>{d}</button>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <input className="border rounded p-1 w-20" value={r.startTime} onChange={(e)=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,startTime:e.target.value}:x))} />
-                    <span className="self-center">to</span>
-                    <input className="border rounded p-1 w-20" value={r.endTime} onChange={(e)=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,endTime:e.target.value}:x))} />
-                    <label className="ml-auto text-xs flex items-center gap-1"><input type="checkbox" checked={r.enabled!==false} onChange={(e)=>setRoutines(prev=>prev.map(x=>x.id===r.id?{...x,enabled:e.target.checked}:x))}/> Show</label>
-                    <button className="px-2 py-1 rounded-lg bg-gray-100" onClick={()=>removeRoutine(r.id)}>Remove</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+			<div className="space-y-3">
+				{courses.map((c) => {
+					const startH = (() => {
+						const h = parseInt(c.startTime.split(":")[0]) || 0;
+						return h === 0 ? 12 : h > 12 ? h - 12 : h;
+					})();
+					const endH = (() => {
+						const h = parseInt(c.endTime.split(":")[0]) || 0;
+						return h === 0 ? 12 : h > 12 ? h - 12 : h;
+					})();
+					const startM = c.startTime.split(":")[1] || "00";
+					const endM = c.endTime.split(":")[1] || "00";
+					const startAMPM =
+						parseInt(c.startTime.split(":")[0]) >= 12 ? "PM" : "AM";
+					const endAMPM =
+						parseInt(c.endTime.split(":")[0]) >= 12 ? "PM" : "AM";
+
+					return (
+						<div key={c.id} className="border rounded-xl p-2 text-xs space-y-2">
+							{/* Course Title */}
+							<div className="flex gap-2">
+								<input
+									className="border rounded p-1 w-20"
+									value={c.courseCode}
+									onChange={(e) =>
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? { ...x, courseCode: e.target.value }
+													: x
+											)
+										)
+									}
+								/>
+								<input
+									className="border rounded p-1 flex-1"
+									placeholder="Course name"
+									value={c.courseName}
+									onChange={(e) =>
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? { ...x, courseName: e.target.value }
+													: x
+											)
+										)
+									}
+								/>
+							</div>
+
+							{/* Days */}
+							<div className="flex flex-wrap gap-2">
+								{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+									<button
+										key={d}
+										className={`px-2 py-1 rounded-lg border ${
+											c.days.includes(d as any)
+												? "bg-gray-900 text-white"
+												: "bg-white"
+										}`}
+										onClick={() =>
+											setCourses((prev) =>
+												prev.map((x) =>
+													x.id === c.id
+														? {
+																...x,
+																days: x.days.includes(d as any)
+																	? x.days.filter((y: any) => y !== d)
+																	: [...x.days, d as any],
+														  }
+														: x
+												)
+											)
+										}
+									>
+										{d}
+									</button>
+								))}
+							</div>
+
+							{/* Time Inputs (Compact one-line layout) */}
+							<div className="flex items-center flex-wrap gap-1 sm:gap-2">
+								{/* Start Time */}
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={startH}
+									onChange={(e) => {
+										let h = parseInt(e.target.value) || 12;
+										if (h > 12) h = 12;
+										if (h < 1) h = 1;
+										const hour =
+											startAMPM === "PM" && h < 12
+												? h + 12
+												: startAMPM === "AM" && h === 12
+												? 0
+												: h;
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															startTime: `${hour
+																.toString()
+																.padStart(2, "0")}:${startM}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<span>:</span>
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={startM}
+									onChange={(e) => {
+										let m = parseInt(e.target.value) || 0;
+										if (m < 0) m = 0;
+										if (m > 59) m = 59;
+										const [h] = c.startTime.split(":");
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															startTime: `${h}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+
+								{/* 🔹 Smaller AM/PM Dropdown (Option 2) */}
+								<select
+									className="border rounded text-[10px] p-[1px] h-[22px] w-[38px] text-center"
+									value={startAMPM}
+									onChange={(e) => {
+										let [h, m] = c.startTime.split(":").map(Number);
+										if (e.target.value === "PM" && h < 12) h += 12;
+										if (e.target.value === "AM" && h >= 12) h -= 12;
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															startTime: `${h
+																.toString()
+																.padStart(2, "0")}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								>
+									<option>AM</option>
+									<option>PM</option>
+								</select>
+
+								<span className="mx-1">to</span>
+
+								{/* End Time */}
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={endH}
+									onChange={(e) => {
+										let h = parseInt(e.target.value) || 12;
+										if (h > 12) h = 12;
+										if (h < 1) h = 1;
+										const hour =
+											endAMPM === "PM" && h < 12
+												? h + 12
+												: endAMPM === "AM" && h === 12
+												? 0
+												: h;
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															endTime: `${hour
+																.toString()
+																.padStart(2, "0")}:${endM}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<span>:</span>
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={endM}
+									onChange={(e) => {
+										let m = parseInt(e.target.value) || 0;
+										if (m < 0) m = 0;
+										if (m > 59) m = 59;
+										const [h] = c.endTime.split(":");
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															endTime: `${h}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+
+								{/* 🔹 End AM/PM Dropdown (smaller font) */}
+								<select
+									className="border rounded text-[10px] p-[1px] h-[22px] w-[38px] text-center"
+									value={endAMPM}
+									onChange={(e) => {
+										let [h, m] = c.endTime.split(":").map(Number);
+										if (e.target.value === "PM" && h < 12) h += 12;
+										if (e.target.value === "AM" && h >= 12) h -= 12;
+										setCourses((prev) =>
+											prev.map((x) =>
+												x.id === c.id
+													? {
+															...x,
+															endTime: `${h
+																.toString()
+																.padStart(2, "0")}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								>
+									<option>AM</option>
+									<option>PM</option>
+								</select>
+							</div>
+
+							{/* Controls Row */}
+							<div className="flex items-center justify-end gap-2 mt-1">
+								<label className="text-xs flex items-center gap-1 whitespace-nowrap">
+									<input
+										type="checkbox"
+										checked={c.enabled !== false}
+										onChange={(e) =>
+											setCourses((prev) =>
+												prev.map((x) =>
+													x.id === c.id
+														? { ...x, enabled: e.target.checked }
+														: x
+												)
+											)
+										}
+									/>
+									Show
+								</label>
+								<button
+									className="px-2 py-1 rounded-lg bg-gray-100 whitespace-nowrap"
+									onClick={() => removeCourse(c.id)}
+								>
+									Remove
+								</button>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+
+
+
+
+		{/* Routine / Busy Hours */}
+		<div className="rounded-2xl bg-white shadow p-4 space-y-3">
+			<div className="flex items-center justify-between">
+				<div className="text-sm font-semibold">Routine / Busy Hours</div>
+				<button className="px-2 py-1 rounded-lg bg-gray-100" onClick={addRoutine}>
+					Add
+				</button>
+			</div>
+
+			<div className="space-y-3">
+				{routines.map((r) => {
+					const startH = (() => {
+						const h = parseInt(r.startTime.split(":")[0]) || 0;
+						return h === 0 ? 12 : h > 12 ? h - 12 : h;
+					})();
+					const endH = (() => {
+						const h = parseInt(r.endTime.split(":")[0]) || 0;
+						return h === 0 ? 12 : h > 12 ? h - 12 : h;
+					})();
+					const startM = r.startTime.split(":")[1] || "00";
+					const endM = r.endTime.split(":")[1] || "00";
+					const startAMPM =
+						parseInt(r.startTime.split(":")[0]) >= 12 ? "PM" : "AM";
+					const endAMPM =
+						parseInt(r.endTime.split(":")[0]) >= 12 ? "PM" : "AM";
+
+					return (
+						<div key={r.id} className="border rounded-xl p-2 text-xs space-y-2">
+							{/* Routine Title */}
+							<div className="flex gap-2">
+								<input
+									className="border rounded p-1 flex-1"
+									value={r.title}
+									onChange={(e) =>
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? { ...x, title: e.target.value }
+													: x
+											)
+										)
+									}
+								/>
+								<select
+									className="border rounded p-1"
+									value={r.category || "routine"}
+									onChange={(e) =>
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? { ...x, category: e.target.value as any }
+													: x
+											)
+										)
+									}
+								>
+									<option>routine</option>
+									<option>job</option>
+									<option>gym</option>
+									<option>commute</option>
+									<option>sleep</option>
+								</select>
+							</div>
+
+							{/* Days */}
+							<div className="flex flex-wrap gap-2">
+								{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+									<button
+										key={d}
+										className={`px-2 py-1 rounded-lg border ${
+											r.days.includes(d as any)
+												? "bg-gray-900 text-white"
+												: "bg-white"
+										}`}
+										onClick={() =>
+											setRoutines((prev) =>
+												prev.map((x) =>
+													x.id === r.id
+														? {
+																...x,
+																days: x.days.includes(d as any)
+																	? x.days.filter((y: any) => y !== d)
+																	: [...x.days, d as any],
+														  }
+														: x
+												)
+											)
+										}
+									>
+										{d}
+									</button>
+								))}
+							</div>
+
+							{/* Time Inputs (Compact, matching My Courses) */}
+							<div className="flex items-center flex-wrap gap-1 sm:gap-2">
+								{/* Start Time */}
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={startH}
+									onChange={(e) => {
+										let h = parseInt(e.target.value) || 12;
+										if (h > 12) h = 12;
+										if (h < 1) h = 1;
+										const hour =
+											startAMPM === "PM" && h < 12
+												? h + 12
+												: startAMPM === "AM" && h === 12
+												? 0
+												: h;
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															startTime: `${hour
+																.toString()
+																.padStart(2, "0")}:${startM}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<span>:</span>
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={startM}
+									onChange={(e) => {
+										let m = parseInt(e.target.value) || 0;
+										if (m < 0) m = 0;
+										if (m > 59) m = 59;
+										const [h] = r.startTime.split(":");
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															startTime: `${h}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<select
+									className="border rounded text-[10px] p-[2px] h-[22px] w-[40px] text-center"
+									value={startAMPM}
+									onChange={(e) => {
+										let [h, m] = r.startTime.split(":").map(Number);
+										if (e.target.value === "PM" && h < 12) h += 12;
+										if (e.target.value === "AM" && h >= 12) h -= 12;
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															startTime: `${h
+																.toString()
+																.padStart(2, "0")}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								>
+									<option>AM</option>
+									<option>PM</option>
+								</select>
+
+								<span className="mx-1">to</span>
+
+								{/* End Time */}
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={endH}
+									onChange={(e) => {
+										let h = parseInt(e.target.value) || 12;
+										if (h > 12) h = 12;
+										if (h < 1) h = 1;
+										const hour =
+											endAMPM === "PM" && h < 12
+												? h + 12
+												: endAMPM === "AM" && h === 12
+												? 0
+												: h;
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															endTime: `${hour
+																.toString()
+																.padStart(2, "0")}:${endM}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<span>:</span>
+								<input
+									type="text"
+									inputMode="numeric"
+									className="border rounded text-xs p-[2px] h-[22px] w-[26px] text-center appearance-none"
+									value={endM}
+									onChange={(e) => {
+										let m = parseInt(e.target.value) || 0;
+										if (m < 0) m = 0;
+										if (m > 59) m = 59;
+										const [h] = r.endTime.split(":");
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															endTime: `${h}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								/>
+								<select
+									className="border rounded text-[10px] p-[2px] h-[22px] w-[40px] text-center"
+									value={endAMPM}
+									onChange={(e) => {
+										let [h, m] = r.endTime.split(":").map(Number);
+										if (e.target.value === "PM" && h < 12) h += 12;
+										if (e.target.value === "AM" && h >= 12) h -= 12;
+										setRoutines((prev) =>
+											prev.map((x) =>
+												x.id === r.id
+													? {
+															...x,
+															endTime: `${h
+																.toString()
+																.padStart(2, "0")}:${m
+																.toString()
+																.padStart(2, "0")}`,
+													  }
+													: x
+											)
+										);
+									}}
+								>
+									<option>AM</option>
+									<option>PM</option>
+								</select>
+							</div>
+
+							{/* Controls Row */}
+							<div className="flex items-center justify-end gap-2 mt-1">
+								<label className="text-xs flex items-center gap-1 whitespace-nowrap">
+									<input
+										type="checkbox"
+										checked={r.enabled !== false}
+										onChange={(e) =>
+											setRoutines((prev) =>
+												prev.map((x) =>
+													x.id === r.id
+														? { ...x, enabled: e.target.checked }
+														: x
+												)
+											)
+										}
+									/>
+									Show
+								</label>
+								<button
+									className="px-2 py-1 rounded-lg bg-gray-100 whitespace-nowrap"
+									onClick={() => removeRoutine(r.id)}
+								>
+									Remove
+								</button>
+							</div>
+						</div>
+					);
+				})}
+			</div>
+		</div>
+
 
         </section>
 
